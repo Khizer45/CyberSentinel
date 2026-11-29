@@ -19,3 +19,11 @@ the backend package (`backend/app/ml`) may not, and the API never imports `nb_ut
 `tests/` contains a smoke test that executes all six notebooks on **synthetic, format-only fixtures** in temporary
 directories (`CS_RUN_NOTEBOOK_SMOKE=1 python -m pytest tests -q`). Those fixtures carry no information about real
 traffic; never use them for results.
+
+## Google Colab
+
+`Colab_Train_CyberSentinel.ipynb` runs notebooks 01–06 in one Colab session: it mounts Google Drive, clones this
+repository, installs the pinned library versions, downloads the dataset, trains and exports, and finally zips
+`model_artifacts/` for the app. It is generated from notebooks 01–06; after changing any of them run
+`python notebooks/tools/build_colab_notebook.py`. See `docs/docker_guide.md` (Option B).
+
