@@ -54,7 +54,17 @@ This writes a small model trained on **synthetic** data and a demo file `model_a
 that file under **Datasets → Upload dataset**, then click **Analyze**. Use it only to explore the screens.
 `models sync` adds the demo to `model_artifacts/registry.json`; do not commit that change.
 
-### Option B — a real model from the notebooks
+### Option B — train in Google Colab (recommended)
+
+1. Upload `notebooks/Colab_Train_CyberSentinel.ipynb` to Google Colab (*File → Upload notebook*).
+2. Set `DATASET` (`"unsw_nb15"` or `"cicids2017"`) in the configuration cell and choose *Runtime → Run all*. The first
+   run installs the app's exact library versions and restarts once; run all again. The notebook downloads the dataset
+   (official link for CIC-IDS2017, Kaggle with your `kaggle.json` otherwise), cleans it, trains, evaluates and exports.
+3. At the end it saves `MyDrive/CyberSentinel/model_artifacts.zip` and downloads it. Unzip it into the CyberSentinel
+   folder so `model_artifacts/registry.json` and `model_artifacts/bundles/…` are replaced, then run the `models sync`,
+   `verify` and `approve` commands below with the model names the notebook printed.
+
+### Option C — train with the notebooks in Docker
 
 1. Download CIC-IDS2017 and/or UNSW-NB15 into `data/raw/<family>/` (see `docs/dataset_cards/`).
 2. Start JupyterLab and open the link printed in the log:
