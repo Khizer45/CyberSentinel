@@ -42,6 +42,14 @@ the directory read-only for the API user, and never load user-supplied serialize
   `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `Cache-Control: no-store`;
   `Strict-Transport-Security` when `HSTS_ENABLED=true`.
 * CORS: explicit origin allowlist with credentials; wildcards are rejected at start-up.
+* Client addresses: with `TRUST_PROXY_HEADERS=true` the API uses the right-most `X-Forwarded-For` entry (the one the
+  trusted proxy added); entries supplied by the client are ignored. The bundled nginx overwrites the header with the
+  address it observed.
+* Rate limiting is bounded in memory: at most 50,000 client keys per process are tracked (least recently used are
+  dropped) and over-long keys are hashed, so random e-mails or addresses cannot exhaust memory.
+* The Docker dashboard image (`frontend/nginx.conf`, `frontend/security-headers.conf`) sends a Content-Security-Policy
+  (`script-src 'self'`, `frame-ancestors 'none'`), `X-Frame-Options`, `nosniff`, `Referrer-Policy` and
+  `Permissions-Policy` on every static response, hides the nginx version and refuses dot-files.
 * Errors: a fixed envelope; stack traces, SQL, file paths and uploaded values are never returned (validation errors do
   not echo input values).
 * Account enumeration: wrong password, unknown e-mail, locked and deactivated accounts all return the same
@@ -73,8 +81,9 @@ the directory read-only for the API user, and never load user-supplied serialize
    the owner role, the API with the least-privilege runtime role. Enable backups and encryption at rest.
 4. **Model directory.** Make `MODEL_DIR` writable only by the people who export bundles and read-only for the API
    process. Approve versions only after `models verify` passes.
-5. **Frontend hosting.** Add a Content-Security-Policy to the static host. Plotly injects inline styles, so allow
-   `style-src 'self' 'unsafe-inline'`; scripts can stay `script-src 'self'`.
+5. **Frontend hosting.** If you host the SPA yourself instead of using the Docker image, copy the headers in
+   `frontend/security-headers.conf`. Plotly injects inline styles, so the policy allows
+   `style-src 'self' 'unsafe-inline'`; scripts stay `script-src 'self'`.
 6. **Logs.** Ship JSON logs to your log platform; they contain request IDs and user IDs but no secrets or flow
    contents. Review `access.denied`, `auth.login.locked` and `model.integrity.failure` audit events.
 7. **Accounts.** Keep at least two administrators, deactivate leavers (accounts are never deleted so audit history
@@ -95,6 +104,9 @@ so update them when they adopt it.
 * Rate limits and the model cache are per API process; with several processes, limits multiply. Run one API process
   or put a shared rate limiter in your reverse proxy.
 * Analysis jobs run in-process; a restart fails running jobs (partial results are removed and the user can resubmit).
+* Refresh tokens are stateless: refreshing issues a new cookie, but an earlier refresh token stays valid until it
+  expires (`REFRESH_TOKEN_TTL_HOURS`, 12 hours by default). Signing out, changing the password, deactivation and role
+  changes revoke every token of the user. Keep the refresh lifetime short on shared machines.
 * No multi-factor authentication or single sign-on; add them at the reverse proxy or identity provider if required.
 * Pickle-based artifacts must come from a trusted pipeline (see §1); the integrity checks detect changes but cannot make
   an untrusted pickle safe.

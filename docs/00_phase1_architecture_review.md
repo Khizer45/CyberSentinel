@@ -4,7 +4,7 @@
 **Status:** Baseline for implementation (Phases 2–7). Design decisions below are reflected in the code in this repository.
 **Inputs reviewed (9 documents):** SRS, Project Proposal, PRD, Technical Requirements Specification, Security Requirements
 Specification, Software Workflow & Developer/User Manual, System Architecture Document (SAD), Database ERD & Data
-Dictionary, Requirements Traceability Matrix (RTM). The tenth document listed in the master prompt — the **API
+Dictionary, Requirements Traceability Matrix (RTM). The tenth document listed in the project brief — the **API
 Specification** — was not supplied (see conflict C-02).
 
 > Nothing in this document claims measured model performance. All model metrics are produced by the notebooks when you
@@ -110,7 +110,7 @@ CyberSentinel/
 └── README.md
 ```
 
-Deviation from the master prompt's sketch, with justification: `backend/app/db/` (engine/session/base types) is split
+Deviation from the project brief's sketch, with justification: `backend/app/db/` (engine/session/base types) is split
 from `backend/app/models/` (ORM classes) to avoid import cycles with Alembic; `notebooks/nb_utils/` holds training code
 so that the backend package provably contains none.
 
@@ -236,20 +236,20 @@ Anomaly score definition: `anomaly_score = −IsolationForest.score_samples(x)` 
 
 | ID | Conflict / ambiguity | Sources | Resolution |
 |---|---|---|---|
-| C-01 | Provided repository `khizer45/skyntri` contains an unrelated skin-health project | repo vs prompt | Per your instruction: new repository `Khizer45/cybersentinel`; Skyntri untouched |
-| C-02 | API Specification document not supplied | master prompt §18 | Contract derived from PRD §3.3.2, Workflow §10, RTM; the generated OpenAPI (`docs/api/openapi.json`) is authoritative |
+| C-01 | Where the code lives | project brief | Dedicated repository `Khizer45/CyberSentinel`, independent of other projects |
+| C-02 | API Specification document not supplied | project brief §18 | Contract derived from PRD §3.3.2, Workflow §10, RTM; the generated OpenAPI (`docs/api/openapi.json`) is authoritative |
 | C-03 | Endpoint naming: `/analyze/file`, `/jobs/{id}/results`, `PATCH /alerts/{id}` vs `/datasets`, `/analyses/{id}/predictions`, `POST /predictions/{id}/reviews` | PRD, Workflow vs RTM | RTM resource model (keeps Dataset→Job→Prediction→Review traceability); `/analyze/record|batch` kept as bounded synchronous endpoints; alert updates are append-only reviews |
-| C-04 | Auth optional for demos vs mandatory | Security Req §5.2, PRD §3.4 vs master prompt, RTM FR-01/02 | Always enforced (JWT + RBAC) |
+| C-04 | Auth optional for demos vs mandatory | Security Req §5.2, PRD §3.4 vs project brief, RTM FR-01/02 | Always enforced (JWT + RBAC) |
 | C-05 | Invalid request → 400 vs FastAPI default 422 | Security Req §5.2, Workflow §7.3 | Workflow §7.3: schema/shape errors → 400; semantically invalid features → 422 |
-| C-06 | Notebook set and names | Workflow §4.1 (5), Tech Req §4.3, master prompt (6) | Master prompt's six notebooks |
-| C-07 | `ml/` top-level & `api/routes`, `db/models.py` | Workflow §6, Tech Req §4.6 vs master prompt/SAD App. A | Master prompt/SAD layout; shared ML code in `backend/app/ml` for parity; training helpers in `notebooks/nb_utils` |
+| C-06 | Notebook set and names | Workflow §4.1 (5), Tech Req §4.3, project brief (6) | The brief's six notebooks |
+| C-07 | `ml/` top-level & `api/routes`, `db/models.py` | Workflow §6, Tech Req §4.6 vs project brief/SAD App. A | Brief/SAD layout; shared ML code in `backend/app/ml` for parity; training helpers in `notebooks/nb_utils` |
 | C-08 | Extra tables `alerts`, `experiments`, `audit_events`; storing raw features | Workflow §9.1, Tech Req §4.1 vs ERD | ERD's 7 tables; alerts derived (`is_alert` + reviews); experiments file-based; raw feature rows not stored (only top-feature values inside explanations) |
 | C-09 | Disposition vocabulary | ERD (4) vs Workflow §12.1 (5) | `true_positive, false_positive, benign, duplicate, needs_investigation` ("unresolved" ≡ `needs_investigation`) |
 | C-10 | Model Lab "runs" experiments in the product | PRD §3.3.1, Demo 2; SRS UC4 | Display-only of notebook-exported results (SEC-07) |
-| C-11 | Algorithm lists | SRS/Tech Req vs master prompt | Notebooks evaluate LR, RF, XGBoost, Linear SVM (calibrated, subsampled), IF, K-Means, DBSCAN (exploratory), LP/LS; deployable: allowlisted classifiers with `predict_proba` + IsolationForest; DBSCAN not deployable (no out-of-sample predict) |
-| C-12 | OpenAI/ChatGPT plugin deliverable | SRS, Proposal, PRD vs master prompt | Out of scope (absent from master prompt; ChatGPT plugins were retired by OpenAI in 2024). OpenAPI schema enables a later GPT-Actions/MCP adapter; prompt-injection guidance kept in the Security Guide |
-| C-13 | Tailwind CSS vs "Modern CSS" | Tech Req §4.5 vs master prompt | Modern CSS with custom properties; no Tailwind |
-| C-14 | Docker optional vs prohibited | SRS §1.5, Tech Req vs master prompt | No Docker anywhere |
+| C-11 | Algorithm lists | SRS/Tech Req vs project brief | Notebooks evaluate LR, RF, XGBoost, Linear SVM (calibrated, subsampled), IF, K-Means, DBSCAN (exploratory), LP/LS; deployable: allowlisted classifiers with `predict_proba` + IsolationForest; DBSCAN not deployable (no out-of-sample predict) |
+| C-12 | OpenAI/ChatGPT plugin deliverable | SRS, Proposal, PRD vs project brief | Out of scope (absent from the project brief; ChatGPT plugins were retired by OpenAI in 2024). OpenAPI schema enables a later GPT-Actions/MCP adapter; prompt-injection guidance kept in the Security Guide |
+| C-13 | Tailwind CSS vs "Modern CSS" | Tech Req §4.5 vs project brief | Modern CSS with custom properties; no Tailwind |
+| C-14 | Docker optional vs prohibited | SRS §1.5, Tech Req vs project brief | Optional Docker Compose setup (added 2026-11-17); the native setup remains fully supported |
 | C-15 | Old version pins / Python 3.10+ | Tech Req §4.5, Workflow §5.2 | Current releases ≥3 weeks old (supply-chain hygiene); **Python ≥ 3.12** required by numpy 2.5 / xgboost 3.4 / scipy 1.18; verified on 3.13 |
 | C-16 | UNSW-NB15 variant (1.94M/2.5M raw rows, 49 cols, no header) | SRS §1.6, Tech Req §4.5 | Canonical schema = official training/testing partition (42 features + `attack_cat` + `label`, official test split); raw 4-file release not accepted for inference (no `rate`, different names) |
 | C-17 | CIC-IDS2017 ships a duplicated `Fwd Header Length` header vs "reject duplicate headers" | dataset vs RTM FR-04 | Adapter declares this single known duplicate; verifies equality, drops the copy; any other duplicate is rejected |

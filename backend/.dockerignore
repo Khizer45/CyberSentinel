@@ -1,0 +1,18 @@
+.venv/
+venv/
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.env
+.env.*
+!.env.example
+storage/
+*.db
+# Test suite stays out of the image; the synthetic fixture builders are kept for scripts/demo_setup.py.
+tests/*
+!tests/__init__.py
+!tests/fixtures
