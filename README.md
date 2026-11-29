@@ -98,11 +98,11 @@ download the datasets into `data/raw/<family>/`, run the notebooks, and register
 
 ## Verification
 
-Backend: 170 tests pass on PostgreSQL 16 (159 on in-memory SQLite, where the PostgreSQL-only migration tests are
-skipped); ruff, mypy and pip-audit report no issues. All six notebooks run end to end on synthetic files for both
-dataset families and export bundles that pass golden parity. Frontend: 57 unit tests, type checks, lint and the
-production build pass, and a browser smoke test exercised the full workflow against a live API. Details and dates
-are in the [Testing Guide](docs/testing_guide.md#5-verification-record).
+Backend: 177 tests pass on PostgreSQL 16 (166 on in-memory SQLite, where the PostgreSQL-only migration tests are
+skipped); ruff and mypy report no issues. All six notebooks run end to end on synthetic files for both dataset
+families and export bundles that pass golden parity. Frontend: 57 unit tests, type checks and lint pass, and a browser
+smoke test exercised the full workflow against the Docker stack. Details and dates are in the
+[Testing Guide](docs/testing_guide.md#5-verification-record).
 
 ## Scope notes
 
