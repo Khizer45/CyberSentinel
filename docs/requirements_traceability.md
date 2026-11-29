@@ -52,7 +52,7 @@ checks on the commit you release and update the evidence register (§5).
 | NFR-03 | Dashboard queries use pagination and documented indexes | `limit ≤ 100` pagination on every list; indexes in the migration and `docs/database_documentation.md` §4.3 | pagination tests in `tests/api/test_datasets_api.py` and `tests/api/test_analysis_flow.py` | Partially verified — EXPLAIN-plan review on large tables not performed |
 | NFR-04 | Prediction traceable to model, preprocessing, feature schema and risk policy versions | `analysis_jobs.risk_policy_version`, `model_versions` (preprocessing and schema versions, manifest hash), job summary | `tests/api/test_analysis_flow.py` (traceability query) | Implemented · tests passed |
 | NFR-05 | Request/job correlation IDs and operational events in logs | `core/logging.py`, `core/middleware.py`, `core/context.py` | `tests/api/test_errors_and_security.py` (request IDs); log inspection during the E2E run | Implemented · tests passed |
-| NFR-06 | Local development runs frontend, backend and PostgreSQL separately without Docker | `docs/installation_guide.md`, `frontend/README.md` (an optional Docker Compose setup was added later at the owner's request: `docs/docker_guide.md`) | Clean-sandbox run of PostgreSQL, Uvicorn and Vite as separate processes (browser smoke test) | Implemented · reviewed |
+| NFR-06 | Local development runs frontend, backend and PostgreSQL separately without Docker | `docs/installation_guide.md`, `frontend/README.md` (an optional Docker Compose setup is also provided: `docs/docker_guide.md`) | Clean-environment run of PostgreSQL, Uvicorn and Vite as separate processes (browser smoke test) | Implemented · reviewed |
 
 ## 3. Security requirements
 
@@ -95,4 +95,4 @@ checks on the commit you release and update the evidence register (§5).
 | EV-005 Analyst review and audit | FR-15, FR-18, SEC-09 | `tests/api/test_analysis_flow.py`, `test_users_and_audit.py`, `tests/migrations/` | Passed |
 | EV-006 Security tests and configuration review | SEC-01–SEC-12, NFR-01 | `tests/api/test_errors_and_security.py`, `tests/core/`, `docs/security_guide.md`, dependency audits | Passed (deployment review is yours) |
 | EV-007 ML evaluation and model documentation | ML-01–ML-08 | `tests/ml/`, notebook smoke tests, dataset cards | Mechanics passed; real-data evaluation not run |
-| EV-008 Local setup and operational readiness | FR-20, NFR-02, NFR-05, NFR-06 | `docs/installation_guide.md`, sandbox E2E runs | Passed in sandbox; clean-machine checklist on your hardware open |
+| EV-008 Local setup and operational readiness | FR-20, NFR-02, NFR-05, NFR-06 | `docs/installation_guide.md`, E2E runs in a clean Linux environment | Passed; clean-machine checklist on your hardware open |

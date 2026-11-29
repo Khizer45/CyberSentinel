@@ -14,9 +14,12 @@ until alembic upgrade head; do
 done
 
 if [ -n "$ADMIN_EMAIL" ] && [ -n "$ADMIN_PASSWORD" ]; then
-  # Exits non-zero when the account already exists; that is expected on every restart after the first.
-  printf '%s\n' "$ADMIN_PASSWORD" | python -m app.cli create-admin \
-    --email "$ADMIN_EMAIL" --display-name "${ADMIN_DISPLAY_NAME:-Administrator}" --password-stdin || true
+  if ! printf '%s\n' "$ADMIN_PASSWORD" | python -m app.cli create-admin --if-missing \
+      --email "$ADMIN_EMAIL" --display-name "${ADMIN_DISPLAY_NAME:-Administrator}" --password-stdin; then
+    echo "Could not create the administrator from ADMIN_EMAIL/ADMIN_PASSWORD; fix them in .env and restart." >&2
+    exit 1
+  fi
 fi
+unset ADMIN_PASSWORD
 
 exec "$@"

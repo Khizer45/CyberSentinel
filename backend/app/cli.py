@@ -22,6 +22,7 @@ from pathlib import Path
 
 from app.core.config import Settings, get_settings
 from app.core.constants import AuditAction, DatasetSourceType, ModelStatus, UserRole
+from app.core.errors import AppError
 from app.core.security import hash_password
 from app.db.session import Database, build_engine, init_database
 from app.models import User
@@ -51,6 +52,11 @@ def _read_password(args: argparse.Namespace) -> str:
 
 def cmd_create_admin(args: argparse.Namespace, settings: Settings) -> int:
     email = normalize_email(args.email)
+    if args.if_missing:
+        with _database(settings).session() as session:
+            if user_repo.get_by_email(session, email):
+                print(f"Administrator {email} already exists; nothing to do.")
+                return 0
     password = _read_password(args)
     validate_new_password(settings, password, email)
     with _database(settings).session() as session:
@@ -175,6 +181,7 @@ def build_parser() -> argparse.ArgumentParser:
     admin.add_argument("--email", required=True)
     admin.add_argument("--display-name", required=True)
     admin.add_argument("--password-stdin", action="store_true", help="read the password from standard input")
+    admin.add_argument("--if-missing", action="store_true", help="succeed without changes if the account exists")
     admin.set_defaults(func=cmd_create_admin)
 
     models = sub.add_parser("models", help="model registry operations")
@@ -212,7 +219,14 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    return int(args.func(args, get_settings()))
+    try:
+        return int(args.func(args, get_settings()))
+    except AppError as exc:
+        print(f"Error: {exc.message}", file=sys.stderr)
+        if isinstance(exc.details, dict):
+            for field, problems in exc.details.items():
+                print(f"  {field}: {problems}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

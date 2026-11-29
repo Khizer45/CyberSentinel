@@ -9,13 +9,12 @@ What was built, where it is, how to bring it up, and what is still yours to do.
 | 1 | Requirements and architecture review (`docs/00_phase1_architecture_review.md`) | committed |
 | 2 | PostgreSQL schema, ORM models, Alembic migration, database documentation | committed |
 | 3 | Shared ML runtime library, six notebooks, artifact contract, training and integration guides | committed |
-| 4 | FastAPI backend, operator CLI, backend tests, OpenAPI export | committed (`bd58a6b`) |
-| 5 | React + TypeScript dashboard (13 pages), frontend tests, browser smoke test | committed (`580f315`) |
+| 4 | FastAPI backend, operator CLI, backend tests, OpenAPI export | committed |
+| 5 | React + TypeScript dashboard (13 pages), frontend tests, browser smoke test | committed |
 | 6 | Installation, configuration, backend/frontend developer, API, testing and security guides; traceability; this handover; README | committed (documentation only) |
 
-Branch: `claude/upbeat-newton-qndgo6` of `Khizer45/CyberSentinel`; draft pull request
-[Khizer45/CyberSentinel#1](https://github.com/Khizer45/CyberSentinel/pull/1). All code that was tested is in commit
-`580f315`; the commits after it change documentation only.
+Repository: `Khizer45/CyberSentinel` (`main`). The optional Docker setup, the Google Colab training notebook and the
+security hardening described in the [Testing Guide](testing_guide.md#5-verification-record) were added afterwards.
 
 ## 2. File map
 
@@ -91,7 +90,6 @@ With Docker, follow the [Docker Guide](docker_guide.md) instead of steps 1–5 a
 
 ## 4. Manual tasks that remain yours
 
-* Review the draft pull request and merge it when you are satisfied.
 * Provision PostgreSQL, set secrets, and connect the application to your database (nothing here did that for you).
 * Obtain the datasets and run the notebooks; review and, if needed, tune the risk policy placeholders in
   `backend/config/risk_policy.json` using the notebook 06 sweep (bump `policy_version` when you change it).

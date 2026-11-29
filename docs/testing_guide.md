@@ -93,28 +93,26 @@ Screenshots are written to `frontend/e2e-output/` (ignored by git).
 
 ## 5. Verification record
 
-Commands executed for this delivery on **2026-11-03** in an isolated Linux sandbox (Python 3.13, Node 22,
-PostgreSQL 16 in a throwaway cluster). The code checked is commit `580f315` on branch `claude/upbeat-newton-qndgo6` (all backend,
-notebook and frontend code); later commits change documentation only.
+Latest run: **2026-11-29**, on a clean Linux build environment (Python 3.13, Node 22, Docker with PostgreSQL 16 in
+disposable containers), after the security hardening (client-address handling, bounded rate limiting, nginx security
+headers and Content-Security-Policy, local-only port bindings, idempotent administrator bootstrap).
 
 | Check | Result |
 | --- | --- |
-| Backend tests, SQLite | 159 passed, 11 skipped (PostgreSQL-only migration tests) |
-| Backend tests, PostgreSQL 16 (`TEST_DATABASE_URL` + `TEST_POSTGRES_MIGRATION_URL`) | 170 passed |
+| Backend tests, SQLite | 166 passed, 11 skipped (PostgreSQL-only migration tests) |
+| Backend tests, PostgreSQL 16 (`TEST_DATABASE_URL` + `TEST_POSTGRES_MIGRATION_URL`) | 177 passed |
 | `ruff check` / `ruff format --check` | no findings / all files formatted |
-| `mypy app` | no issues in 130 source files |
-| `pip-audit -r requirements.txt` | no known vulnerabilities |
-| Notebook smoke tests (`CS_RUN_NOTEBOOK_SMOKE=1`, both dataset families) | 2 passed (all six notebooks executed per family; exported bundles loaded and passed golden parity) |
+| `mypy` | no issues in 132 source files |
 | Frontend `typecheck`, `lint` | no errors |
 | Frontend `npm test` | 15 files, 57 tests passed |
-| Frontend `npm run build` | succeeded (main bundle 493 kB / 152 kB gzip; Plotly chunk 1.16 MB / 383 kB gzip, loaded on demand) |
-| `npm audit --omit=dev` | 0 vulnerabilities |
-| `npm audit` (including dev tools) | 11 moderate findings, all the `minimatch` advisory GHSA-g3hv-75wg-m249 in ESLint/typescript-eslint/openapi-typescript (see the [Security Guide](security_guide.md#4-dependency-audit-status)) |
-| Browser smoke test (`npm run e2e:smoke`) against a live API, throwaway PostgreSQL and a synthetic test-fixture model | 16 of 16 steps passed; no browser console errors; the only HTTP errors were the expected 401 from the first session check and the deliberate duplicate-upload 409 |
+| Docker Compose stack: `nginx -t`, response headers, restart with an existing administrator | config valid; CSP, `X-Frame-Options`, `nosniff` on `/` and `/assets/`; `/api/docs` and dot-files return 404; restart is a no-op for the administrator |
+| Browser smoke test (`npm run e2e:smoke`) against the Docker stack with the synthetic demo model | 16 of 16 steps passed; no browser console errors (so no CSP violations); the only HTTP errors were the expected 401s from session checks and the deliberate duplicate-upload 409 |
 
-Earlier in the project (2026-11-02, same sandbox) the operator workflow was also exercised end to end on a fresh
-PostgreSQL database: `alembic upgrade head`, `create-admin`, fixture bundle export, `models sync/approve/verify`,
-and a 12,000-row analysis job processed by the background worker pool.
+Earlier runs (2026-11-03) also covered `pip-audit -r requirements.txt` (no known vulnerabilities), `npm audit --omit=dev`
+(0 vulnerabilities), the notebook smoke tests for both dataset families (all six notebooks executed on synthetic files,
+exported bundles passed golden parity) and the production build. Python and npm dependencies have not changed since.
+The operator workflow was exercised end to end on a fresh PostgreSQL database: `alembic upgrade head`, `create-admin`,
+fixture bundle export, `models sync/approve/verify`, and a 12,000-row analysis job processed by the worker pool.
 
 What has **not** been run: the notebooks on the real CIC-IDS2017 and UNSW-NB15 datasets (no data or trained models
 are included in the repository, and no model performance is claimed anywhere), load tests at production scale, and

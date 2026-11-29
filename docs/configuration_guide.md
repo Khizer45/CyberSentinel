@@ -55,7 +55,7 @@ Rules that apply everywhere:
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `CORS_ORIGINS` | `http://localhost:5173` | Comma-separated explicit origins (no wildcards). Also the allowlist for the `Origin` check on refresh/logout. |
-| `TRUST_PROXY_HEADERS` | `false` | Use `X-Forwarded-For` for the client IP — only behind a reverse proxy you control |
+| `TRUST_PROXY_HEADERS` | `false` | Take the client IP from the right-most `X-Forwarded-For` entry (the one your proxy appends) — only behind a reverse proxy you control |
 | `HSTS_ENABLED` | `false` | Send `Strict-Transport-Security` (enable when served over HTTPS) |
 | `MAX_JSON_BODY_KB` | `1024` | Maximum JSON request body |
 

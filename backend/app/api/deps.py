@@ -68,10 +68,15 @@ Experiments = Annotated[ExperimentStore, Depends(experiments_dep)]
 
 
 def client_ip(request: Request, settings: Settings) -> str | None:
+    """Client address for rate limiting and audit records.
+
+    Behind a trusted reverse proxy the right-most ``X-Forwarded-For`` entry is used: it is the one the proxy
+    appended, whereas entries to its left are supplied by the client and can be forged.
+    """
     if settings.trust_proxy_headers:
         forwarded = request.headers.get("x-forwarded-for")
         if forwarded:
-            return normalize_ip(forwarded.split(",")[0])
+            return normalize_ip(forwarded.rsplit(",", 1)[-1])
     return normalize_ip(request.client.host) if request.client else None
 
 

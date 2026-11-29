@@ -7,7 +7,7 @@ still describes running everything natively.
 | Container | What it runs | Address |
 | --- | --- | --- |
 | `db` | PostgreSQL 16 (data in the `pgdata` volume) | internal only |
-| `backend` | FastAPI API; applies migrations and creates the first administrator on start | <http://localhost:8000/api/docs> |
+| `backend` | FastAPI API; applies migrations and creates the first administrator on start | <http://localhost:8000/api/v1/health> |
 | `frontend` | nginx serving the dashboard and forwarding `/api` to the backend | <http://localhost:8080> |
 | `notebooks` (optional) | JupyterLab with the training environment | <http://localhost:8888> |
 
@@ -111,7 +111,15 @@ the [Configuration Guide](configuration_guide.md) can be added under `backend.en
 * `PUBLIC_URL` must be exactly the address in your browser (default `http://localhost:8080`); it becomes
   `CORS_ORIGINS`, which the sign-in refresh check uses.
 * To use another port, set `WEB_PORT` and change `PUBLIC_URL` to match.
-* The API port 8000 and JupyterLab port 8888 are bound to `127.0.0.1` only.
+* Every port is bound to `127.0.0.1`, so only your own computer can connect. `WEB_BIND=0.0.0.0` publishes the
+  dashboard to your network; do that only behind HTTPS (see section 6), because sign-in data would otherwise travel
+  unencrypted.
+* The interactive API reference (Swagger UI) is off by default. Set `ENABLE_API_DOCS=true` in `.env` and open
+  <http://localhost:8000/api/docs> to use it.
+* The administrator is created only if the account does not exist yet. After the first start you can remove
+  `ADMIN_PASSWORD` from `.env` (it is not needed again and otherwise stays visible in the container settings).
+* JupyterLab sees only `notebooks/`, `data/`, `reports/`, `model_artifacts/` and a read-only copy of the backend
+  code, never `.env`.
 
 ## 5. Troubleshooting
 
@@ -120,12 +128,21 @@ the [Configuration Guide](configuration_guide.md) can be added under `backend.en
 | `required variable ... is missing a value` | Fill that variable in `.env`. |
 | Signed out on every reload / `origin_not_allowed` | `PUBLIC_URL` does not match the browser address. |
 | Backend restarts with "Database migrations failed" | `POSTGRES_PASSWORD` changed after the first start. Use the original, or `docker compose down -v` to start over (deletes data). |
-| No administrator after start | Check `docker compose logs backend` for the password-policy message, fix `ADMIN_PASSWORD`, restart. |
+| Backend keeps restarting with "Could not create the administrator" | `ADMIN_PASSWORD` does not meet the password policy (the log says why). Fix it in `.env` and run `docker compose up -d`. |
 | `Permission denied` writing to `/models` | Run that command with `-u root` (Linux bind-mount permissions). |
 | Upload rejected as too large | Default limit 200 MB (`MAX_UPLOAD_MB`). |
 
 ## 6. Production note
 
 This setup is for running the application on your own computer. For a server deployment put a TLS-terminating
-reverse proxy in front, set `PUBLIC_URL` to the `https://` address, `COOKIE_SECURE=true`, `APP_ENV=production`, and
-follow the [Security Guide](security_guide.md).
+reverse proxy in front of the `frontend` container and set, in `.env`:
+
+```
+PUBLIC_URL=https://cybersentinel.example.org
+COOKIE_SECURE=true
+APP_ENV=production
+WEB_BIND=127.0.0.1        # the TLS proxy runs on the same host; use 0.0.0.0 only if it runs elsewhere
+```
+
+`APP_ENV=production` makes the API refuse to start with insecure settings (plain-HTTP origins, insecure cookies).
+Then follow the [Security Guide](security_guide.md).
