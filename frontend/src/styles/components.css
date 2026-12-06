@@ -755,10 +755,14 @@ details.data-table-toggle summary {
 /* ---------- Score bars (explanations) ---------- */
 .contrib-row {
   display: grid;
-  grid-template-columns: minmax(120px, 220px) minmax(0, 1fr) 80px;
+  grid-template-columns: minmax(120px, 220px) minmax(0, 1fr) minmax(64px, max-content);
   align-items: center;
   gap: 10px;
   font-size: 0.85rem;
+}
+
+.contrib-value {
+  white-space: nowrap;
 }
 
 .contrib-track {

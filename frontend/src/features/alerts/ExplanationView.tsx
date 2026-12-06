@@ -22,10 +22,37 @@ function formatValue(value: unknown): string {
   return String(value);
 }
 
+/** The backend clips robust z-scores to ±1e6 when the benign baseline has (almost) no spread (baseline.py). */
+export const DEVIATION_CAP = 1e6;
+const COMPACT_UNITS: [number, string][] = [
+  [1e9, "B"],
+  [1e6, "M"],
+  [1e3, "K"],
+];
+
+/** Fixed K/M/B suffixes (not locale-dependent) so the label always matches the "≥ 1M" note below the bars. */
+function compact(magnitude: number): string {
+  const [size, suffix] = COMPACT_UNITS.find(([unit]) => magnitude >= unit) ?? [1, ""];
+  const scaled = Math.round((magnitude / size) * 10) / 10;
+  return `${formatNumber(scaled, Number.isInteger(scaled) ? 0 : 1)}${suffix}`;
+}
+
+/** Signed, width-bounded label: large values use compact notation (``+1.2K``), capped ones read ``≥ +1M``. */
+export function formatContribution(value: number, capped: boolean): string {
+  const sign = value > 0 ? "+" : value < 0 ? "−" : "";
+  const magnitude = Math.abs(value);
+  const text = magnitude >= 1000 ? compact(magnitude) : formatNumber(magnitude, magnitude >= 10 ? 1 : 3);
+  return `${capped ? "≥ " : ""}${sign}${text}`;
+}
+
 export function ExplanationView({ explanation }: { explanation: Explanation }) {
   const features = explanation.top_features ?? [];
-  const max = Math.max(...features.map((item) => Math.abs(item.contribution)), 1e-12);
   const heuristic = explanation.method_family === "heuristic";
+  // Robust z-scores span many orders of magnitude, so heuristic bars use a log scale; attributions stay linear.
+  const magnitude = (value: number) => (heuristic ? Math.log10(1 + Math.abs(value)) : Math.abs(value));
+  const max = Math.max(...features.map((item) => magnitude(item.contribution)), 1e-12);
+  const isCapped = (value: number) => heuristic && Math.abs(value) >= DEVIATION_CAP;
+  const anyCapped = features.some((item) => isCapped(item.contribution));
   const risk = (explanation.risk ?? null) as Record<string, unknown> | null;
 
   return (
@@ -57,8 +84,9 @@ export function ExplanationView({ explanation }: { explanation: Explanation }) {
           <h3>{heuristic ? "Largest deviations from the benign baseline" : "Top contributing features"}</h3>
           <div className="stack-sm" role="list">
             {features.map((item) => {
-              const width = (Math.abs(item.contribution) / max) * 50;
+              const width = (magnitude(item.contribution) / max) * 50;
               const positive = item.contribution > 0;
+              const capped = isCapped(item.contribution);
               return (
                 <div key={item.feature} className="contrib-row" role="listitem">
                   <span className="break" title={item.feature}>
@@ -75,9 +103,11 @@ export function ExplanationView({ explanation }: { explanation: Explanation }) {
                       style={positive ? { left: "50%", width: `${width}%` } : { right: "50%", width: `${width}%` }}
                     />
                   </span>
-                  <span className="mono small text-right" title={humanize(item.direction)}>
-                    {item.contribution > 0 ? "+" : ""}
-                    {formatNumber(item.contribution, 4)}
+                  <span
+                    className="contrib-value mono small text-right"
+                    title={`${humanize(item.direction)}: ${formatNumber(item.contribution, 4)}${capped ? " (capped)" : ""}`}
+                  >
+                    {formatContribution(item.contribution, capped)}
                   </span>
                 </div>
               );
@@ -85,8 +115,11 @@ export function ExplanationView({ explanation }: { explanation: Explanation }) {
           </div>
           <p className="small subtle">
             {heuristic
-              ? "Bars show how far each value is from the benign median (robust z-score); right = above baseline."
+              ? "Bars show how far each value is from the benign median (robust z-score, log scale); right = above baseline."
               : `Bars right of centre push the model towards “${explanation.target_label}”; bars left of centre push away from it.`}
+            {anyCapped
+              ? " “≥ 1M” means the score hit its cap: in benign training traffic this feature barely varies (it is almost always at its baseline), so any other value is extreme."
+              : ""}
           </p>
         </div>
       ) : (
